@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🃏 Dealer Check Sheet</title>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0f0520;--shadow:0 16px 48px rgba(124,58,237,.25)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'M PLUS Rounded 1c',sans-serif;background:var(--bg);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;z-index:0;background:radial-gradient(ellipse at 20% 20%,#3b0764 0%,transparent 50%),radial-gradient(ellipse at 80% 80%,#1e1b4b 0%,transparent 50%),radial-gradient(ellipse at 60% 20%,#4c0519 0%,transparent 40%),#0f0520;animation:bgP 8s ease-in-out infinite alternate}
+@keyframes bgP{from{filter:hue-rotate(0)}to{filter:hue-rotate(15deg)}}
+.floats{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.fi{position:absolute;font-size:2rem;opacity:.07;animation:floatUp linear infinite}
+@keyframes floatUp{from{transform:translateY(110vh) rotate(0);opacity:0}10%{opacity:.07}90%{opacity:.07}to{transform:translateY(-10vh) rotate(360deg);opacity:0}}
+@keyframes pop{0%{transform:scale(.85);opacity:0}70%{transform:scale(1.04)}100%{transform:scale(1);opacity:1}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slideDown{from{transform:translateY(-30px);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+@keyframes confettiFall{0%{transform:translateY(-20px) rotate(0);opacity:1}100%{transform:translateY(100vh) rotate(720deg);opacity:0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.screen{display:none;position:relative;z-index:1}
+.screen.active{display:block}
+#entryScreen,#lobbyScreen{min-height:100vh;display:none;align-items:center;justify-content:center;padding:24px}
+#entryScreen.active,#lobbyScreen.active{display:flex}
+
+.loading-overlay{position:fixed;inset:0;z-index:999;background:rgba(15,5,32,.9);backdrop-filter:blur(8px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;transition:opacity .3s}
+.loading-overlay.hide{opacity:0;pointer-events:none}
+.spinner{width:48px;height:48px;border:4px solid rgba(167,139,250,.3);border-top-color:#a78bfa;border-radius:50%;animation:spin .8s linear infinite}
+.loading-txt{color:#c4b5fd;font-size:14px;font-weight:700;text-align:center;max-width:260px;line-height:1.6}
+
+.entry-box{background:rgba(255,255,255,.07);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.15);border-radius:28px;padding:40px 32px;width:100%;max-width:400px;animation:pop .5s cubic-bezier(.34,1.56,.64,1);text-align:center}
+.entry-emoji{font-size:64px;display:block;margin-bottom:16px}
+.entry-box h1{font-size:26px;font-weight:900;color:white;margin-bottom:6px}
+.entry-box .sub{color:#c4b5fd;font-size:13px;font-weight:600;margin-bottom:28px;line-height:1.6}
+.fg{margin-bottom:14px;text-align:left}
+.fl{color:#c4b5fd;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:6px;display:block}
+.fi2{width:100%;background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.15);border-radius:12px;padding:13px 16px;color:white;font-family:inherit;font-size:16px;font-weight:700;outline:none;transition:border-color .2s;text-align:center}
+.fi2:focus{border-color:#a78bfa}
+.fi2::placeholder{color:rgba(255,255,255,.25);font-weight:400}
+.btn-main{width:100%;padding:16px;border:none;border-radius:14px;background:linear-gradient(135deg,#7c3aed,#ec4899);color:white;font-family:inherit;font-size:16px;font-weight:800;cursor:pointer;box-shadow:0 8px 24px rgba(124,58,237,.4);transition:all .25s;margin-top:4px}
+.btn-main:hover{transform:translateY(-2px) scale(1.01)}
+.btn-main:active{transform:scale(.97)}
+.err{color:#fca5a5;font-size:12px;font-weight:700;margin-top:10px;display:none;text-align:center}
+.err.show{display:block}
+
+.lobby-box{background:rgba(255,255,255,.07);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.15);border-radius:28px;padding:32px;width:100%;max-width:460px;animation:pop .5s cubic-bezier(.34,1.56,.64,1)}
+.lobby-hello{text-align:center;margin-bottom:22px}
+.lobby-hello .av{width:60px;height:60px;border-radius:18px;background:linear-gradient(135deg,#7c3aed,#ec4899);display:flex;align-items:center;justify-content:center;font-size:28px;margin:0 auto 10px;box-shadow:0 8px 24px rgba(124,58,237,.4)}
+.lobby-hello h2{font-size:20px;font-weight:900;color:white;margin-bottom:4px}
+.lobby-hello p{color:#c4b5fd;font-size:12px;font-weight:600}
+.divider{display:flex;align-items:center;gap:12px;margin:18px 0;color:rgba(255,255,255,.3);font-size:12px;font-weight:700}
+.divider::before,.divider::after{content:'';flex:1;height:1px;background:rgba(255,255,255,.1)}
+.room-code-wrap{text-align:center;margin-bottom:18px}
+.room-code-lbl{color:#c4b5fd;font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;margin-bottom:8px}
+.room-code{font-size:52px;font-weight:900;letter-spacing:8px;background:linear-gradient(135deg,#fbbf24,#f472b6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:pulse 2s infinite}
+.members-box{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:14px;margin-bottom:18px}
+.members-ttl{color:#c4b5fd;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between}
+.members-ttl span{background:rgba(124,58,237,.4);color:#c4b5fd;padding:2px 10px;border-radius:20px;font-size:11px}
+.member-item{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px dashed rgba(255,255,255,.07)}
+.member-item:last-child{border-bottom:none}
+.m-av{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,#7c3aed,#ec4899);display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+.m-name{color:white;font-size:13px;font-weight:700;flex:1}
+.mbadge{font-size:10px;font-weight:800;padding:2px 8px;border-radius:20px}
+.mbadge.host{background:rgba(251,191,36,.2);color:#fbbf24}
+.mbadge.you{background:rgba(167,139,250,.2);color:#c4b5fd}
+.btn-ghost{width:100%;padding:12px;border:1.5px solid rgba(255,255,255,.2);border-radius:14px;background:transparent;color:rgba(255,255,255,.6);font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:all .2s;margin-top:8px}
+.btn-ghost:hover{background:rgba(255,255,255,.07);color:white}
+.btn-danger{width:100%;padding:12px;border:1.5px solid rgba(255,100,100,.3);border-radius:14px;background:transparent;color:#fca5a5;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:all .2s;margin-top:8px}
+.btn-danger:hover{background:rgba(255,100,100,.1)}
+.start-info{text-align:center;color:rgba(255,255,255,.35);font-size:12px;font-weight:600;margin-top:8px}
+
+#evalScreen{max-width:860px;margin:0 auto;padding:14px 14px 80px}
+.eval-hd{margin-bottom:18px;animation:slideDown .5s cubic-bezier(.34,1.56,.64,1)}
+.eval-hd-top{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.room-tag{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:5px 12px;color:#c4b5fd;font-size:11px;font-weight:800;letter-spacing:1px}
+.eval-uname{color:white;font-size:17px;font-weight:900;flex:1}
+.btn-leave{background:rgba(255,100,100,.1);border:1.5px solid rgba(255,100,100,.25);border-radius:10px;padding:7px 12px;color:#fca5a5;font-family:inherit;font-size:11px;font-weight:800;cursor:pointer}
+.eval-prog{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:14px 18px;margin-bottom:18px}
+.ep-lbl{color:#c4b5fd;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;display:flex;justify-content:space-between}
+.ep-track{display:flex;gap:5px;flex-wrap:wrap}
+.ep-dot{height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;cursor:pointer;transition:all .25s;flex:1;min-width:50px;flex-direction:column;gap:1px}
+.ep-dot.done{background:linear-gradient(135deg,#10b981,#059669);color:white}
+.ep-dot.current{background:linear-gradient(135deg,#7c3aed,#ec4899);color:white;animation:pulse 1.5s infinite}
+.ep-dot.todo{background:rgba(255,255,255,.07);color:rgba(255,255,255,.35);border:1.5px dashed rgba(255,255,255,.15)}
+.scoree-card{background:linear-gradient(135deg,rgba(124,58,237,.25),rgba(236,72,153,.2));border:1.5px solid rgba(167,139,250,.3);border-radius:18px;padding:14px 18px;margin-bottom:18px;display:flex;align-items:center;gap:12px}
+.sc-av{width:48px;height:48px;border-radius:14px;background:linear-gradient(135deg,#7c3aed,#ec4899);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+.sc-now{color:#c4b5fd;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase}
+.sc-name{color:white;font-size:19px;font-weight:900}
+.cat-card{background:white;border-radius:22px;margin-bottom:14px;overflow:hidden;box-shadow:var(--shadow);animation:fadeIn .5s both;transition:transform .25s}
+.cat-card:hover{transform:translateY(-2px)}
+.cat-hd{padding:12px 18px;display:flex;align-items:center;gap:10px}
+.cat-ic{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;box-shadow:0 4px 12px rgba(0,0,0,.15)}
+.cat-ttl{font-size:15px;font-weight:800}
+.cat-sub{font-size:11px;font-weight:600;opacity:.65}
+.cat-badge{margin-left:auto;min-width:48px;height:48px;border-radius:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800}
+.cat-badge .sn{font-size:18px;line-height:1}
+.cat-badge .sm{font-size:10px;opacity:.65}
+.cat-body{padding:0 18px 14px}
+.item-row{padding:8px 0;border-bottom:1px dashed rgba(0,0,0,.07);display:flex;align-items:center;gap:8px}
+.item-row:last-child{border-bottom:none}
+.item-ic{font-size:16px;flex-shrink:0}
+.item-lbl{flex:1;font-size:13px;font-weight:700;color:#1e1b4b}
+.stars{display:flex;gap:3px;flex-shrink:0}
+.star{font-size:20px;cursor:pointer;transition:transform .2s cubic-bezier(.34,1.56,.64,1),filter .2s;filter:grayscale(1) opacity(.25);line-height:1;user-select:none}
+.star.filled{filter:grayscale(0) opacity(1);transform:scale(1.1)}
+.star:hover{transform:scale(1.3)}
+.item-comment{width:100%;margin-top:4px;background:#f8f5ff;border:1.5px solid #e9d5ff;border-radius:10px;padding:6px 10px;font-family:inherit;font-size:12px;color:#1e1b4b;resize:none;outline:none;display:block}
+.item-comment:focus{border-color:#a78bfa}
+.cc-deal .cat-hd{background:linear-gradient(135deg,#fdf2f8,#fce7f3)}.cc-deal .cat-ic{background:linear-gradient(135deg,#ec4899,#be185d)}.cc-deal .cat-ttl{color:#9d174d}.cc-deal .cat-badge{background:linear-gradient(135deg,#fbcfe8,#fce7f3);color:#9d174d}
+.cc-pot .cat-hd{background:linear-gradient(135deg,#eff6ff,#dbeafe)}.cc-pot .cat-ic{background:linear-gradient(135deg,#3b82f6,#1d4ed8)}.cc-pot .cat-ttl{color:#1e40af}.cc-pot .cat-badge{background:linear-gradient(135deg,#bfdbfe,#dbeafe);color:#1e40af}
+.cc-srv .cat-hd{background:linear-gradient(135deg,#f0fdf4,#dcfce7)}.cc-srv .cat-ic{background:linear-gradient(135deg,#10b981,#059669)}.cc-srv .cat-ttl{color:#065f46}.cc-srv .cat-badge{background:linear-gradient(135deg,#a7f3d0,#dcfce7);color:#065f46}
+.cc-rul .cat-hd{background:linear-gradient(135deg,#fefce8,#fef9c3)}.cc-rul .cat-ic{background:linear-gradient(135deg,#f59e0b,#d97706)}.cc-rul .cat-ttl{color:#92400e}.cc-rul .cat-badge{background:linear-gradient(135deg,#fde68a,#fef3c7);color:#92400e}
+.sd{color:#ec4899}.sp{color:#3b82f6}.ss{color:#10b981}.sr{color:#f59e0b}
+.total-card{background:linear-gradient(135deg,#1e1b4b,#3b0764);border-radius:22px;padding:20px;margin-bottom:18px;position:relative;overflow:hidden;box-shadow:0 20px 60px rgba(124,58,237,.4)}
+.total-card::before{content:'🏆';position:absolute;right:-10px;top:-10px;font-size:100px;opacity:.06;transform:rotate(15deg)}
+.total-lbl{color:#c4b5fd;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:2px;margin-bottom:5px}
+.total-row{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}
+.total-num{font-size:54px;font-weight:900;line-height:1;background:linear-gradient(135deg,#fbbf24,#f472b6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.total-max{color:rgba(255,255,255,.35);font-size:18px;font-weight:700;padding-bottom:5px}
+.rank-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:50px;font-size:13px;font-weight:800;margin-top:8px;transition:all .4s}
+.prog-wrap{margin-top:12px;background:rgba(255,255,255,.1);border-radius:20px;height:10px;overflow:hidden}
+.prog-fill{height:100%;border-radius:20px;background:linear-gradient(90deg,#fbbf24,#f472b6,#a78bfa);transition:width .8s cubic-bezier(.34,1.56,.64,1);width:0%}
+.btn-row{display:flex;gap:10px;margin-bottom:18px}
+.btn{flex:1;padding:14px;border:none;border-radius:14px;font-family:inherit;font-size:14px;font-weight:800;cursor:pointer;transition:all .25s;display:flex;align-items:center;justify-content:center;gap:6px}
+.btn:hover{transform:translateY(-2px) scale(1.01)}
+.btn:active{transform:scale(.97)}
+.btn-purple{background:linear-gradient(135deg,#7c3aed,#ec4899);color:white;box-shadow:0 8px 24px rgba(124,58,237,.4)}
+.btn-green{background:linear-gradient(135deg,#10b981,#059669);color:white;box-shadow:0 8px 24px rgba(16,185,129,.35)}
+.btn-sm{flex:0 0 auto;padding:14px 16px;background:rgba(255,255,255,.09);color:white;border:1.5px solid rgba(255,255,255,.18)}
+.submitted-card{background:linear-gradient(135deg,rgba(16,185,129,.2),rgba(5,150,105,.15));border:1.5px solid rgba(110,231,183,.3);border-radius:18px;padding:22px;text-align:center;margin-bottom:18px;animation:pop .5s}
+.submitted-card .big-e{font-size:52px;display:block;margin-bottom:10px}
+.submitted-card h3{color:white;font-size:18px;font-weight:900;margin-bottom:5px}
+.submitted-card p{color:#6ee7b7;font-size:12px;font-weight:600}
+.wait-list{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:14px;margin-top:14px;text-align:left}
+.wait-title{color:#c4b5fd;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:8px}
+.wait-item{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed rgba(255,255,255,.06)}
+.wait-item:last-child{border-bottom:none}
+.wait-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.wait-dot.done{background:#10b981}.wait-dot.pending{background:rgba(255,255,255,.2)}
+.wait-name{color:white;flex:1;font-size:12px;font-weight:700}
+.wait-st{font-size:11px;font-weight:800}
+.wait-st.done{color:#6ee7b7}.wait-st.pending{color:rgba(255,255,255,.3)}
+
+#resultsScreen{max-width:660px;margin:0 auto;padding:18px 14px 80px}
+.res-hd{text-align:center;margin-bottom:24px;animation:slideDown .5s}
+.res-hd .trophy{font-size:68px;display:block;margin-bottom:8px}
+.res-hd h2{font-size:26px;font-weight:900;color:white;margin-bottom:4px}
+.res-hd p{color:#c4b5fd;font-size:13px;font-weight:600}
+.my-score-card{background:linear-gradient(135deg,#1e1b4b,#3b0764);border-radius:26px;padding:26px;margin-bottom:22px;text-align:center;position:relative;overflow:hidden;box-shadow:0 24px 64px rgba(124,58,237,.45);animation:pop .6s}
+.my-score-card::before{content:'🃏';position:absolute;right:-20px;bottom:-20px;font-size:130px;opacity:.06;transform:rotate(-15deg)}
+.msc-lbl{color:#c4b5fd;font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;margin-bottom:7px}
+.msc-name{color:white;font-size:19px;font-weight:900;margin-bottom:14px}
+.msc-score{font-size:76px;font-weight:900;line-height:1;background:linear-gradient(135deg,#fbbf24,#f472b6,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:4px}
+.msc-max{color:rgba(255,255,255,.35);font-size:17px;font-weight:700;margin-bottom:14px}
+.msc-rank{display:inline-flex;align-items:center;gap:8px;padding:9px 20px;border-radius:50px;font-size:15px;font-weight:900;margin-bottom:14px}
+.msc-prog-wrap{background:rgba(255,255,255,.1);border-radius:20px;height:11px;overflow:hidden;margin-bottom:7px}
+.msc-prog-fill{height:100%;border-radius:20px;background:linear-gradient(90deg,#fbbf24,#f472b6,#a78bfa);transition:width 1s cubic-bezier(.34,1.56,.64,1)}
+.msc-votes{color:rgba(255,255,255,.4);font-size:12px;font-weight:600}
+.cat-results{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px}
+.cr-card{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:14px}
+.cr-top{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.cr-icon{font-size:22px}
+.cr-title{font-size:11px;font-weight:800;color:white}
+.cr-sub{font-size:10px;color:rgba(255,255,255,.4);font-weight:600}
+.cr-score{font-size:26px;font-weight:900;margin-bottom:5px}
+.cr-prog-wrap{background:rgba(255,255,255,.1);border-radius:20px;height:6px;overflow:hidden}
+.cr-prog-fill{height:100%;border-radius:20px;transition:width .8s}
+.radar-wrap{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:20px;margin-bottom:20px}
+.radar-ttl{color:#c4b5fd;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:14px;text-align:center}
+.comments-wrap{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:18px;margin-bottom:20px}
+.comments-ttl{color:#c4b5fd;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:12px}
+.comment-item{background:rgba(255,255,255,.05);border-radius:10px;padding:10px 12px 10px 30px;margin-bottom:7px;font-size:12px;color:rgba(255,255,255,.75);font-weight:600;line-height:1.5;position:relative}
+.comment-item::before{content:'💬';position:absolute;left:9px;top:10px;font-size:13px}
+.no-comments{color:rgba(255,255,255,.25);font-size:12px;text-align:center;padding:10px}
+.btn-back{width:100%;padding:15px;border:none;border-radius:14px;background:linear-gradient(135deg,#7c3aed,#ec4899);color:white;font-family:inherit;font-size:15px;font-weight:800;cursor:pointer;box-shadow:0 8px 24px rgba(124,58,237,.4);transition:all .25s}
+.btn-back:hover{transform:translateY(-2px) scale(1.01)}
+.overlay{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.75);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .3s}
+.overlay.show{opacity:1;pointer-events:all}
+.popup{background:white;border-radius:26px;padding:28px 24px;max-width:380px;width:90%;text-align:center;transform:scale(.85) translateY(30px);transition:all .45s cubic-bezier(.34,1.56,.64,1)}
+.overlay.show .popup{transform:scale(1) translateY(0)}
+.popup .re{font-size:64px;display:block;margin-bottom:9px}
+.popup h2{font-size:24px;font-weight:900;color:#1e1b4b;margin-bottom:5px}
+.popup .ps{font-size:12px;color:#6b7280;font-weight:600;margin-bottom:14px}
+.popup .psc{font-size:48px;font-weight:900;background:linear-gradient(135deg,#7c3aed,#ec4899);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1;margin-bottom:4px}
+.popup .pmx{font-size:14px;color:#9ca3af;font-weight:700;margin-bottom:16px}
+.popup-cats{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:18px;text-align:left}
+.pc{background:#f9fafb;border-radius:11px;padding:9px 10px;display:flex;align-items:center;gap:7px}
+.pc .pci{font-size:17px}.pc .pcn{font-size:10px;font-weight:700;color:#374151}.pc .pcs{font-size:15px;font-weight:900}
+.btn-popup{width:100%;padding:12px;border:none;border-radius:12px;background:linear-gradient(135deg,#7c3aed,#ec4899);color:white;font-family:inherit;font-size:13px;font-weight:800;cursor:pointer}
+.confetti-piece{position:fixed;z-index:300;width:10px;height:10px;border-radius:2px;pointer-events:none;animation:confettiFall 2s ease-in forwards}
+@media(max-width:480px){.cat-results{grid-template-columns:1fr}.popup-cats{grid-template-columns:1fr}.ep-dot{min-width:42px}}
+</style>
+</head>
+<body>
+<div class="floats" id="floats"></div>
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="spinner"></div>
+  <div class="loading-txt" id="loadingTxt">起動中…</div>
+</div>
+
+<!-- ENTRY -->
+<div id="entryScreen" class="screen">
+  <div class="entry-box">
+    <span class="entry-emoji">🃏</span>
+    <h1>Dealer Check Sheet</h1>
+    <p class="sub">ニックネームを入力するだけ！<br>登録・ログイン一切不要 ✨</p>
+    <div class="fg">
+      <label class="fl">👤 ニックネーム</label>
+      <input class="fi2" id="entryName" type="text" placeholder="例：たろう" maxlength="10" onkeydown="if(event.key==='Enter')enterApp()">
+    </div>
+    <div class="err" id="entryErr"></div>
+    <button class="btn-main" onclick="enterApp()">🎮 スタート！</button>
+  </div>
+</div>
+
+<!-- LOBBY -->
+<div id="lobbyScreen" class="screen">
+  <div class="lobby-box">
+    <div class="lobby-hello">
+      <div class="av" id="lobbyAv">🃏</div>
+      <h2 id="lobbyName">—</h2>
+      <p>練習会ロビー 🌐</p>
+    </div>
+    <div id="inRoomView" style="display:none">
+      <div class="room-code-wrap">
+        <div class="room-code-lbl">ルームコード（仲間に教えよう！）</div>
+        <div class="room-code" id="displayCode">----</div>
+      </div>
+      <div class="members-box">
+        <div class="members-ttl">参加メンバー <span id="memberCount">0/7</span></div>
+        <div id="membersList"></div>
+      </div>
+      <button class="btn-main" id="startBtn" onclick="startEval()" style="display:none">🎯 採点スタート！</button>
+      <div class="start-info" id="startInfo"></div>
+      <button class="btn-danger" onclick="leaveRoom()">退出する</button>
+    </div>
+    <div id="joinCreateView">
+      <button class="btn-main" onclick="createRoom()">🏠 ルームを作る（ホスト）</button>
+      <div class="divider">または</div>
+      <div class="fg">
+        <label class="fl">🔑 ルームコード（4桁）</label>
+        <input class="fi2" id="joinCodeInput" type="text" placeholder="1234" maxlength="4" style="letter-spacing:6px;font-size:24px;font-weight:900" onkeydown="if(event.key==='Enter')joinRoom()" oninput="this.value=this.value.replace(/\D/g,'')">
+      </div>
+      <div class="err" id="joinErr"></div>
+      <button class="btn-ghost" onclick="joinRoom()">🚪 参加する</button>
+      <button class="btn-danger" onclick="changeName()" style="margin-top:16px">👤 名前を変える</button>
+    </div>
+  </div>
+</div>
+
+<!-- EVAL -->
+<div id="evalScreen" class="screen">
+  <div style="max-width:860px;margin:0 auto;padding:14px 14px 80px">
+    <div class="eval-hd">
+      <div class="eval-hd-top">
+        <div class="room-tag" id="evalRoomTag">ROOM ----</div>
+        <div class="eval-uname" id="evalUname">—</div>
+        <button class="btn-leave" onclick="leaveRoom()">退出</button>
+      </div>
+      <div class="eval-prog">
+        <div class="ep-lbl"><span>採点の進捗</span><span id="progressCount">0/0</span></div>
+        <div class="ep-track" id="epTrack"></div>
+      </div>
+    </div>
+    <div id="submittedView" style="display:none">
+      <div class="submitted-card">
+        <span class="big-e">✅</span><h3>採点を提出しました！</h3><p>他のメンバーの提出を待っています…</p>
+      </div>
+      <div class="wait-list"><div class="wait-title">提出状況</div><div id="waitList"></div></div>
+    </div>
+    <div id="scoringView">
+      <div class="scoree-card">
+        <div class="sc-av" id="scoreeAv">🃏</div>
+        <div><div class="sc-now">今採点中</div><div class="sc-name" id="scoreeName">—</div></div>
+      </div>
+      <div id="categories"></div>
+      <div class="total-card">
+        <div class="total-lbl">✨ 総合スコア</div>
+        <div class="total-row"><div class="total-num" id="totalNum">0.0</div><div class="total-max">/ 5.0</div></div>
+        <div class="rank-badge" id="rankBadge" style="background:rgba(255,255,255,.1);color:#c4b5fd">🌱 まだ採点してね！</div>
+        <div class="prog-wrap"><div class="prog-fill" id="progFill"></div></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-purple" onclick="showCurrentResult()">🏆 確認</button>
+        <button class="btn btn-green" id="submitBtn" onclick="submitCurrent()">✅ 次へ</button>
+        <button class="btn btn-sm" onclick="resetCurrent()">🔄</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- RESULTS -->
+<div id="resultsScreen" class="screen">
+  <div style="max-width:660px;margin:0 auto;padding:18px 14px 80px">
+    <div class="res-hd"><span class="trophy">🏆</span><h2>結果発表！</h2><p id="resRoomInfo">—</p></div>
+    <div class="my-score-card">
+      <div class="msc-lbl">あなたのスコア</div>
+      <div class="msc-name" id="mscName">—</div>
+      <div class="msc-score" id="mscScore">—</div>
+      <div class="msc-max">/ 5.0 点</div>
+      <div class="msc-rank" id="mscRank">—</div>
+      <div class="msc-prog-wrap"><div class="msc-prog-fill" id="mscProgFill"></div></div>
+      <div class="msc-votes" id="mscVotes">—</div>
+    </div>
+    <div class="cat-results" id="catResults"></div>
+    <div class="radar-wrap"><div class="radar-ttl">📊 カテゴリ別スコア</div><canvas id="radarChart" width="260" height="260" style="max-width:260px;display:block;margin:0 auto"></canvas></div>
+    <div class="comments-wrap"><div class="comments-ttl">💬 もらったコメント</div><div id="commentsList"></div></div>
+    <button class="btn-back" onclick="backToLobby()">🏠 ロビーに戻る</button>
+  </div>
+</div>
+
+<div class="overlay" id="resultOverlay" onclick="closePopup(event)">
+  <div class="popup">
+    <span class="re" id="popEmoji">⭐</span><h2 id="popTitle">—</h2>
+    <div class="ps" id="popSub">—</div><div class="psc" id="popScore">0.0</div><div class="pmx">/ 5.0 点</div>
+    <div class="popup-cats" id="popCats"></div>
+    <button class="btn-popup" onclick="closePopup()">✨ 閉じる</button>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════
+// FIREBASE CONFIG
+// ════════════════════════════════════════
+const FB_URL = 'https://mix-dealer-8d0d5-default-rtdb.firebaseio.com';
+
+async function fbGet(path) {
+  try {
+    const r = await fetch(`${FB_URL}/${path}.json`);
+    if (!r.ok) return null;
+    return await r.json();
+  } catch { return null; }
+}
+
+async function fbSet(path, data) {
+  try {
+    const r = await fetch(`${FB_URL}/${path}.json`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    return r.ok;
+  } catch { return false; }
+}
+
+async function fbUpdate(path, data) {
+  try {
+    const r = await fetch(`${FB_URL}/${path}.json`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    return r.ok;
+  } catch { return false; }
+}
+
+async function fbDelete(path) {
+  try {
+    await fetch(`${FB_URL}/${path}.json`, { method: 'DELETE' });
+  } catch {}
+}
+
+// リアルタイム監視（ロングポーリング）
+let pollTimer = null;
+function startPoll(path, cb, interval = 3000) {
+  stopPoll();
+  cb(); // 即時1回
+  pollTimer = setInterval(cb, interval);
+}
+function stopPoll() {
+  if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+}
+
+// ════════════════════════════════════════
+// CATEGORIES
+// ════════════════════════════════════════
+const CATS = [
+  {id:'deal',cls:'cc-deal',sc:'sd',icon:'🎯',title:'ディール速度・正確さ',sub:'Speed & Accuracy',color:'#ec4899',
+   items:[{i:'🔀',l:'シャッフルのスピード'},{i:'🎯',l:'AIMの良さ'},{i:'🎳',l:'ピッチングの安定感'},{i:'⏱️',l:'テンポの管理'}]},
+  {id:'pot',cls:'cc-pot',sc:'sp',icon:'💰',title:'ポット管理',sub:'Pot Management',color:'#3b82f6',
+   items:[{i:'🔢',l:'ポットのカウントの正確さ'},{i:'⚖️',l:'サイドポットの計算・分配'},{i:'💥',l:'オールインケースの処理'},{i:'🔀',l:'スプリット・クォーターの処理'}]},
+  {id:'srv',cls:'cc-srv',sc:'ss',icon:'🤝',title:'プレイヤー対応・接客',sub:'Player Service',color:'#10b981',
+   items:[{i:'📢',l:'適切なアナウンス'},{i:'😤',l:'クレームへの冷静な対処'},{i:'👂',l:'プレイヤーへの気配り'},{i:'😌',l:'冷静な対応'}]},
+  {id:'rul',cls:'cc-rul',sc:'sr',icon:'📖',title:'ルール・知識',sub:'Rules & Knowledge',color:'#f59e0b',
+   items:[{i:'🃏',l:'役判定・クオリファイ'},{i:'🚨',l:'ルール違反への対処'},{i:'⚡',l:'例外ケース・エラー対応'},{i:'🧠',l:'正しい知識の所有'}]},
+];
+const EMOJIS = ['🃏','🎯','⭐','💎','🔥','🌟','🎰','♠️','♥️','🦁','🐯','🦊'];
+
+// ════════════════════════════════════════
+// STATE
+// ════════════════════════════════════════
+let myName = null;
+let roomCode = null;
+let scores = {};
+let scoreOrder = [];
+let currentScoreIdx = 0;
+let currentScoreTarget = null;
+let lastSubmittedCount = 0;
+
+// ════════════════════════════════════════
+// UTILS
+// ════════════════════════════════════════
+function getEmoji(n){let h=0;for(const c of n)h=(h<<5)-h+c.charCodeAt(0);return EMOJIS[Math.abs(h)%EMOJIS.length];}
+function genCode(){return String(Math.floor(1000+Math.random()*9000));}
+function lsGet(k){try{const v=localStorage.getItem(k);return v?JSON.parse(v):null;}catch{return null;}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch{}}
+function lsDel(k){try{localStorage.removeItem(k);}catch{}}
+function getRank(s){
+  if(s>=4.5)return{emoji:'🌟',title:'エクセレント！',bg:'linear-gradient(135deg,#fbbf24,#f59e0b)',col:'#78350f'};
+  if(s>=3.5)return{emoji:'✨',title:'グレート！',bg:'linear-gradient(135deg,#a78bfa,#7c3aed)',col:'white'};
+  if(s>=2.5)return{emoji:'👍',title:'良好です！',bg:'linear-gradient(135deg,#6ee7b7,#10b981)',col:'#064e3b'};
+  if(s>=1.5)return{emoji:'📈',title:'もう少し！',bg:'linear-gradient(135deg,#93c5fd,#3b82f6)',col:'white'};
+  if(s>0)   return{emoji:'💪',title:'頑張ろう！',bg:'linear-gradient(135deg,#fca5a5,#ef4444)',col:'white'};
+  return{emoji:'🌱',title:'まだこれから',bg:'rgba(255,255,255,0.1)',col:'#c4b5fd'};
+}
+function catAvgL(target,catId){
+  const cat=CATS.find(c=>c.id===catId);const sc=scores[target]||{};
+  const vals=cat.items.map((_,i)=>sc[`${catId}_${i}`]||0).filter(v=>v>0);
+  return vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:0;
+}
+function totalAvgL(target){
+  const avgs=CATS.map(c=>catAvgL(target,c.id)).filter(v=>v>0);
+  return avgs.length?avgs.reduce((a,b)=>a+b,0)/avgs.length:0;
+}
+function toast(msg,color='linear-gradient(135deg,#10b981,#059669)'){
+  const t=document.createElement('div');
+  t.style.cssText=`position:fixed;bottom:28px;left:50%;transform:translateX(-50%);background:${color};color:white;padding:11px 22px;border-radius:50px;font-weight:800;font-size:13px;z-index:600;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.3);transition:opacity .5s`;
+  t.textContent=msg;document.body.appendChild(t);
+  setTimeout(()=>{t.style.opacity='0';setTimeout(()=>t.remove(),500);},2400);
+}
+function confetti(){
+  const cols=['#fbbf24','#ec4899','#a78bfa','#6ee7b7','#93c5fd','#f87171'];
+  for(let i=0;i<80;i++){
+    const el=document.createElement('div');el.className='confetti-piece';
+    el.style.cssText=`left:${Math.random()*100}vw;top:-20px;background:${cols[~~(Math.random()*cols.length)]};width:${Math.random()*10+6}px;height:${Math.random()*10+6}px;animation-delay:${Math.random()*2}s;animation-duration:${Math.random()*1.5+1.5}s`;
+    document.body.appendChild(el);setTimeout(()=>el.remove(),5000);
+  }
+}
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>{s.classList.remove('active');s.style.display='';});
+  const el=document.getElementById(id);el.classList.add('active');
+  if(id==='entryScreen'||id==='lobbyScreen')el.style.display='flex';
+  window.scrollTo(0,0);
+}
+function showLoading(msg='読み込み中…'){
+  document.getElementById('loadingTxt').textContent=msg;
+  document.getElementById('loadingOverlay').classList.remove('hide');
+}
+function hideLoading(){document.getElementById('loadingOverlay').classList.add('hide');}
+
+// ════════════════════════════════════════
+// ENTRY
+// ════════════════════════════════════════
+function enterApp(){
+  const name=document.getElementById('entryName').value.trim();
+  const err=document.getElementById('entryErr');err.classList.remove('show');
+  if(!name){err.textContent='❌ ニックネームを入力してください';err.classList.add('show');return;}
+  if(name.length>10){err.textContent='❌ 10文字以内で入力してください';err.classList.add('show');return;}
+  myName=name;lsSet('dc_name',name);
+  initLobby();
+}
+function changeName(){
+  stopPoll();myName=null;roomCode=null;lsDel('dc_name');lsDel('dc_room');
+  showScreen('entryScreen');
+}
+
+// ════════════════════════════════════════
+// LOBBY
+// ════════════════════════════════════════
+function initLobby(){
+  document.getElementById('lobbyName').textContent=myName;
+  document.getElementById('lobbyAv').textContent=getEmoji(myName);
+  showScreen('lobbyScreen');
+  const saved=lsGet('dc_room');
+  if(saved){roomCode=saved;resumeRoom();}
+  else{showJoinCreate();}
+}
+function showJoinCreate(){
+  document.getElementById('inRoomView').style.display='none';
+  document.getElementById('joinCreateView').style.display='block';
+}
+
+async function resumeRoom(){
+  showLoading('ルーム確認中…');
+  const room=await fbGet(`rooms/${roomCode}`);
+  hideLoading();
+  if(!room||!room.active||!room.members||!room.members[safeKey(myName)]){
+    roomCode=null;lsDel('dc_room');showJoinCreate();return;
+  }
+  if(room.started){
+    await initEval(room);return;
+  }
+  showInRoomView();
+  startLobbyPoll();
+}
+
+function showInRoomView(){
+  document.getElementById('inRoomView').style.display='block';
+  document.getElementById('joinCreateView').style.display='none';
+  document.getElementById('displayCode').textContent=roomCode;
+}
+
+// Firebase keyに使えない文字を変換
+function safeKey(name){return name.replace(/[.#$\[\]]/g,'_');}
+function fromSafeKey(k){return k;} // ニックネームそのまま表示
+
+async function createRoom(){
+  showLoading('ルーム作成中…');
+  const code=genCode();
+  const room={
+    code, host:myName, active:true, started:false,
+    createdAt:Date.now(),
+    members:{[safeKey(myName)]:{name:myName, joinedAt:Date.now()}},
+    submissions:{}
+  };
+  const ok=await fbSet(`rooms/${code}`,room);
+  if(!ok){hideLoading();toast('❌ 作成に失敗しました','linear-gradient(135deg,#ef4444,#dc2626)');return;}
+  roomCode=code;lsSet('dc_room',code);
+  hideLoading();
+  showInRoomView();
+  startLobbyPoll();
+  toast('🏠 ルーム作成完了！コードを仲間に教えてね');
+}
+
+async function joinRoom(){
+  const code=document.getElementById('joinCodeInput').value.trim();
+  const err=document.getElementById('joinErr');err.classList.remove('show');
+  if(code.length!==4){err.textContent='❌ 4桁のコードを入力してください';err.classList.add('show');return;}
+  showLoading('参加中…');
+  const room=await fbGet(`rooms/${code}`);
+  if(!room||!room.active){hideLoading();err.textContent='❌ ルームが見つかりません';err.classList.add('show');return;}
+  if(room.started){hideLoading();err.textContent='❌ 既に採点が開始されています';err.classList.add('show');return;}
+  const cnt=Object.keys(room.members||{}).length;
+  if(cnt>=7&&!room.members[safeKey(myName)]){hideLoading();err.textContent='❌ ルームが満員です（最大7人）';err.classList.add('show');return;}
+  const ok=await fbUpdate(`rooms/${code}/members`,{[safeKey(myName)]:{name:myName,joinedAt:Date.now()}});
+  if(!ok){hideLoading();err.textContent='❌ 参加に失敗しました';err.classList.add('show');return;}
+  roomCode=code;lsSet('dc_room',code);
+  hideLoading();
+  showInRoomView();
+  startLobbyPoll();
+  toast('✅ ルームに参加しました！');
+}
+
+function startLobbyPoll(){
+  startPoll(`rooms/${roomCode}`, async()=>{
+    const room=await fbGet(`rooms/${roomCode}`);
+    if(!room)return;
+    renderMembers(room);
+    if(room.started){
+      stopPoll();
+      await initEval(room);
+    }
+  });
+}
+
+function renderMembers(room){
+  const members=Object.values(room.members||{});
+  document.getElementById('memberCount').textContent=`${members.length}/7`;
+  document.getElementById('membersList').innerHTML=members.map(m=>`
+    <div class="member-item">
+      <div class="m-av">${getEmoji(m.name)}</div>
+      <div class="m-name">${m.name}${m.name===myName?' (あなた)':''}</div>
+      <span class="mbadge ${m.name===room.host?'host':m.name===myName?'you':''}">
+        ${m.name===room.host?'HOST':m.name===myName?'あなた':'参加中'}
+      </span>
+    </div>`).join('');
+  const isHost=room.host===myName;
+  const startBtn=document.getElementById('startBtn');
+  const info=document.getElementById('startInfo');
+  if(isHost){
+    startBtn.style.display='block';
+    if(members.length<2){startBtn.disabled=true;startBtn.style.opacity='.5';info.textContent=`あと${2-members.length}人以上参加で開始できます`;}
+    else{startBtn.disabled=false;startBtn.style.opacity='1';info.textContent=`${members.length}人で開始！（最大7人）`;}
+  }else{
+    startBtn.style.display='none';
+    info.textContent=`ホスト（${room.host}）が開始するのを待っています…`;
+  }
+}
+
+async function leaveRoom(){
+  if(!confirm('ルームを退出しますか？'))return;
+  stopPoll();
+  if(roomCode){
+    showLoading('退出中…');
+    const room=await fbGet(`rooms/${roomCode}`);
+    if(room){
+      await fbDelete(`rooms/${roomCode}/members/${safeKey(myName)}`);
+      const remaining=Object.keys(room.members||{}).filter(k=>k!==safeKey(myName));
+      if(remaining.length===0||room.host===myName){
+        await fbUpdate(`rooms/${roomCode}`,{active:false});
+      }
+    }
+    hideLoading();
+  }
+  roomCode=null;lsDel('dc_room');
+  scores={};scoreOrder=[];currentScoreIdx=0;currentScoreTarget=null;
+  showJoinCreate();
+  showScreen('lobbyScreen');
+}
+
+async function startEval(){
+  showLoading('採点を開始しています…');
+  const ok=await fbUpdate(`rooms/${roomCode}`,{started:true});
+  if(!ok){hideLoading();toast('❌ エラーが発生しました','linear-gradient(135deg,#ef4444,#dc2626)');return;}
+  hideLoading();
+  const room=await fbGet(`rooms/${roomCode}`);
+  await initEval(room);
+}
+
+// ════════════════════════════════════════
+// EVAL
+// ════════════════════════════════════════
+async function initEval(room){
+  stopPoll();
+  const members=Object.values(room.members||{}).map(m=>m.name).filter(n=>n!==myName);
+  scoreOrder=members;
+  scores={};
+  scoreOrder.forEach(u=>{scores[u]={};CATS.forEach(c=>c.items.forEach((_,i)=>{scores[u][`${c.id}_${i}`]=0;}));});
+  document.getElementById('evalRoomTag').textContent=`ROOM ${roomCode}`;
+  document.getElementById('evalUname').textContent=myName;
+
+  // Already submitted?
+  if(room.submissions&&room.submissions[safeKey(myName)]){
+    showScreen('evalScreen');
+    showSubmittedView(room);
+    startSubmissionPoll();
+    return;
+  }
+  currentScoreIdx=0;
+  showScreen('evalScreen');
+  loadTarget(0);
+}
+
+function loadTarget(idx){
+  currentScoreIdx=idx;currentScoreTarget=scoreOrder[idx];
+  if(!scores[currentScoreTarget])scores[currentScoreTarget]={};
+  CATS.forEach(c=>c.items.forEach((_,i)=>{if(!scores[currentScoreTarget][`${c.id}_${i}`])scores[currentScoreTarget][`${c.id}_${i}`]=0;}));
+  document.getElementById('scoreeName').textContent=currentScoreTarget;
+  document.getElementById('scoreeAv').textContent=getEmoji(currentScoreTarget);
+  renderProgress();renderCats();updateTotal();
+  document.getElementById('submitBtn').textContent=idx===scoreOrder.length-1?'🎯 全員提出！':'✅ 次へ';
+  document.getElementById('scoringView').style.display='block';
+  document.getElementById('submittedView').style.display='none';
+}
+
+function renderProgress(){
+  document.getElementById('epTrack').innerHTML=scoreOrder.map((u,i)=>{
+    const s=i<currentScoreIdx?'done':i===currentScoreIdx?'current':'todo';
+    return `<div class="ep-dot ${s}" onclick="${s==='done'?`jumpTo(${i})`:''}" title="${u}">
+      <span style="font-size:14px">${getEmoji(u)}</span>
+      <span style="font-size:9px">${u.length>5?u.slice(0,5)+'…':u}</span>
+    </div>`;
+  }).join('');
+  document.getElementById('progressCount').textContent=`${currentScoreIdx}/${scoreOrder.length}完了`;
+}
+
+function jumpTo(idx){
+  if(idx>=currentScoreIdx)return;
+  currentScoreIdx=idx;currentScoreTarget=scoreOrder[idx];
+  document.getElementById('scoreeName').textContent=currentScoreTarget;
+  document.getElementById('scoreeAv').textContent=getEmoji(currentScoreTarget);
+  renderProgress();renderCats();updateTotal();
+}
+
+function renderCats(){
+  const el=document.getElementById('categories');el.innerHTML='';
+  CATS.forEach((cat,ci)=>{
+    const card=document.createElement('div');
+    card.className=`cat-card ${cat.cls}`;card.style.animationDelay=`${ci*.08}s`;
+    const avg=catAvgL(currentScoreTarget,cat.id);
+    card.innerHTML=`<div class="cat-hd">
+      <div class="cat-ic">${cat.icon}</div>
+      <div><div class="cat-ttl">${cat.title}</div><div class="cat-sub">${cat.sub}</div></div>
+      <div class="cat-badge" id="cb_${cat.id}"><div class="sn">${avg>0?avg.toFixed(1):'—'}</div><div class="sm">/ 5</div></div>
+    </div><div class="cat-body" id="body_${cat.id}"></div>`;
+    el.appendChild(card);
+    const body=document.getElementById(`body_${cat.id}`);
+    cat.items.forEach((item,i)=>{
+      const key=`${cat.id}_${i}`;
+      const row=document.createElement('div');row.className='item-row';
+      row.innerHTML=`<span class="item-ic">${item.i}</span><span class="item-lbl">${item.l}</span>
+        <div class="stars" id="s_${key}">${[1,2,3,4,5].map(v=>`<span class="star ${cat.sc}" onclick="setStar('${key}',${v},'${cat.id}')">★</span>`).join('')}</div>`;
+      body.appendChild(row);
+      const ex=document.createElement('div');
+      ex.innerHTML=`<textarea class="item-comment" id="c_${key}" placeholder="💬 コメント（任意）" rows="1" oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'"></textarea>`;
+      body.appendChild(ex);
+      updStars(key,(scores[currentScoreTarget]||{})[key]||0,cat.sc);
+    });
+  });
+}
+
+function setStar(key,val,catId){
+  if(!scores[currentScoreTarget])scores[currentScoreTarget]={};
+  const sc=scores[currentScoreTarget];
+  sc[key]=sc[key]===val?0:val;
+  updStars(key,sc[key],CATS.find(c=>c.id===catId).sc);
+  const b=document.getElementById(`cb_${catId}`);
+  if(b){const a=catAvgL(currentScoreTarget,catId);b.querySelector('.sn').textContent=a>0?a.toFixed(1):'—';}
+  updateTotal();
+}
+function updStars(key,val,sc){
+  const c=document.getElementById(`s_${key}`);if(!c)return;
+  c.querySelectorAll('.star').forEach((s,i)=>s.classList.toggle('filled',i<val));
+}
+function updateTotal(){
+  const t=totalAvgL(currentScoreTarget);
+  document.getElementById('totalNum').textContent=t>0?t.toFixed(1):'0.0';
+  document.getElementById('progFill').style.width=`${(t/5)*100}%`;
+  const r=getRank(t);const b=document.getElementById('rankBadge');
+  if(t>0){b.textContent=r.emoji+' '+r.title;b.style.background=r.bg;b.style.color=r.col;}
+  else{b.textContent='🌱 まだ採点してね！';b.style.background='rgba(255,255,255,.1)';b.style.color='#c4b5fd';}
+}
+function resetCurrent(){
+  CATS.forEach(c=>c.items.forEach((_,i)=>{scores[currentScoreTarget][`${c.id}_${i}`]=0;}));
+  renderCats();updateTotal();
+}
+
+function submitCurrent(){
+  const t=totalAvgL(currentScoreTarget);
+  if(t===0){alert('⭐ まず星をタップして採点してね！');return;}
+  const comments=[];
+  CATS.forEach(c=>c.items.forEach((_,i)=>{const el=document.getElementById(`c_${c.id}_${i}`);if(el&&el.value.trim())comments.push(el.value.trim());}));
+  scores[currentScoreTarget]._comments=comments;
+  scores[currentScoreTarget]._catAvgs=Object.fromEntries(CATS.map(c=>[c.id,catAvgL(currentScoreTarget,c.id)]));
+  scores[currentScoreTarget]._total=t;
+  if(currentScoreIdx<scoreOrder.length-1){
+    toast(`✅ ${currentScoreTarget} の採点完了！`);
+    loadTarget(currentScoreIdx+1);
+  }else{
+    submitAllToFirebase();
+  }
+}
+
+async function submitAllToFirebase(){
+  showLoading('提出中…');
+  const ok=await fbUpdate(`rooms/${roomCode}/submissions`,{
+    [safeKey(myName)]:{scores, submittedAt:Date.now()}
+  });
+  if(!ok){hideLoading();toast('❌ 提出に失敗しました','linear-gradient(135deg,#ef4444,#dc2626)');return;}
+  hideLoading();
+  confetti();
+  toast('🎉 全員の採点を提出しました！','linear-gradient(135deg,#7c3aed,#ec4899)');
+  const room=await fbGet(`rooms/${roomCode}`);
+  showSubmittedView(room);
+  startSubmissionPoll();
+}
+
+function showSubmittedView(room){
+  document.getElementById('scoringView').style.display='none';
+  document.getElementById('submittedView').style.display='block';
+  document.getElementById('epTrack').innerHTML='';
+  document.getElementById('progressCount').textContent='提出済み ✅';
+  if(room)renderWaitList(room);
+}
+
+function renderWaitList(room){
+  const members=Object.values(room.members||{}).map(m=>m.name);
+  const submitted=Object.keys(room.submissions||{});
+  document.getElementById('waitList').innerHTML=members.map(m=>{
+    const done=submitted.includes(safeKey(m));
+    return `<div class="wait-item">
+      <div class="wait-dot ${done?'done':'pending'}"></div>
+      <span class="wait-name">${getEmoji(m)} ${m}${m===myName?' (あなた)':''}</span>
+      <span class="wait-st ${done?'done':'pending'}">${done?'✅ 提出済み':'⏳ 待機中'}</span>
+    </div>`;
+  }).join('');
+}
+
+function startSubmissionPoll(){
+  lastSubmittedCount=0;
+  startPoll(`rooms/${roomCode}`, async()=>{
+    const room=await fbGet(`rooms/${roomCode}`);
+    if(!room)return;
+    renderWaitList(room);
+    const memberCount=Object.keys(room.members||{}).length;
+    const submittedCount=Object.keys(room.submissions||{}).length;
+    if(submittedCount>=memberCount&&memberCount>=2&&submittedCount!==lastSubmittedCount){
+      lastSubmittedCount=submittedCount;
+      stopPoll();
+      toast('🎊 全員が提出しました！','linear-gradient(135deg,#7c3aed,#ec4899)');
+      setTimeout(()=>showResults(room),800);
+    }
+  }, 3000);
+}
+
+// ════════════════════════════════════════
+// RESULTS
+// ════════════════════════════════════════
+function showResults(room){
+  const agg={};CATS.forEach(c=>{agg[c.id]={sum:0,count:0};});
+  let tSum=0,tCnt=0;const allComments=[];let voters=0;
+  Object.entries(room.submissions||{}).forEach(([evKey,sub])=>{
+    if(evKey===safeKey(myName))return;
+    const td=sub.scores?.[safeKey(myName)];if(!td)return;
+    voters++;
+    if(td._total>0){tSum+=td._total;tCnt++;}
+    CATS.forEach(c=>{const a=td._catAvgs?.[c.id]||0;if(a>0){agg[c.id].sum+=a;agg[c.id].count++;}});
+    if(td._comments)allComments.push(...td._comments);
+  });
+  const myTotal=tCnt>0?tSum/tCnt:0;
+  const rank=getRank(myTotal);
+  document.getElementById('resRoomInfo').textContent=`ROOM ${roomCode} ・ ${new Date().toLocaleDateString('ja-JP')}`;
+  document.getElementById('mscName').textContent=myName;
+  document.getElementById('mscScore').textContent=myTotal>0?myTotal.toFixed(2):'—';
+  const mscRank=document.getElementById('mscRank');
+  mscRank.textContent=rank.emoji+' '+rank.title;
+  mscRank.style.cssText=`background:${rank.bg};color:${rank.col};display:inline-flex;align-items:center;gap:8px;padding:9px 20px;border-radius:50px;font-size:15px;font-weight:900;margin-bottom:14px`;
+  document.getElementById('mscProgFill').style.width=`${(myTotal/5)*100}%`;
+  document.getElementById('mscVotes').textContent=`${voters}人から評価を受けました`;
+  const barColors=['#ec4899','#3b82f6','#10b981','#f59e0b'];
+  document.getElementById('catResults').innerHTML=CATS.map((cat,i)=>{
+    const a=agg[cat.id].count>0?agg[cat.id].sum/agg[cat.id].count:0;
+    return `<div class="cr-card">
+      <div class="cr-top"><span class="cr-icon">${cat.icon}</span><div><div class="cr-title">${cat.title}</div><div class="cr-sub">${cat.sub}</div></div></div>
+      <div class="cr-score" style="color:${barColors[i]}">${a>0?a.toFixed(2):'—'}</div>
+      <div class="cr-prog-wrap"><div class="cr-prog-fill" style="width:${(a/5)*100}%;background:${barColors[i]}"></div></div>
+    </div>`;
+  }).join('');
+  document.getElementById('commentsList').innerHTML=allComments.length
+    ?allComments.map(c=>`<div class="comment-item">${c}</div>`).join('')
+    :`<div class="no-comments">コメントはありませんでした</div>`;
+  drawRadar(CATS.map(c=>{const d=agg[c.id];return d.count>0?d.sum/d.count:0;}));
+  showScreen('resultsScreen');
+  if(myTotal>=4)confetti();
+}
+
+function drawRadar(avgs){
+  const cv=document.getElementById('radarChart');const ctx=cv.getContext('2d');
+  ctx.clearRect(0,0,cv.width,cv.height);
+  const cx=cv.width/2,cy=cv.height/2,r=Math.min(cv.width,cv.height)/2-36;
+  const angs=CATS.map((_,i)=>(i/CATS.length)*2*Math.PI-Math.PI/2);
+  for(let lv=1;lv<=5;lv++){ctx.beginPath();angs.forEach((a,i)=>{const x=cx+Math.cos(a)*(r*lv/5),y=cy+Math.sin(a)*(r*lv/5);i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);});ctx.closePath();ctx.strokeStyle='rgba(255,255,255,.1)';ctx.lineWidth=1;ctx.stroke();}
+  angs.forEach(a=>{ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r);ctx.strokeStyle='rgba(255,255,255,.15)';ctx.lineWidth=1;ctx.stroke();});
+  ctx.beginPath();angs.forEach((a,i)=>{const v=avgs[i]/5,x=cx+Math.cos(a)*r*v,y=cy+Math.sin(a)*r*v;i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);});ctx.closePath();ctx.fillStyle='rgba(167,139,250,.2)';ctx.fill();ctx.strokeStyle='#a78bfa';ctx.lineWidth=2.5;ctx.stroke();
+  ['#ec4899','#3b82f6','#10b981','#f59e0b'].forEach((col,i)=>{const v=avgs[i]/5,x=cx+Math.cos(angs[i])*r*v,y=cy+Math.sin(angs[i])*r*v;ctx.beginPath();ctx.arc(x,y,5,0,2*Math.PI);ctx.fillStyle=col;ctx.fill();});
+  ctx.textAlign='center';angs.forEach((a,i)=>{ctx.font='14px sans-serif';ctx.fillStyle='rgba(255,255,255,.7)';ctx.fillText(CATS[i].icon,cx+Math.cos(a)*(r+24),cy+Math.sin(a)*(r+24)+5);});
+}
+
+function backToLobby(){
+  stopPoll();scores={};scoreOrder=[];currentScoreIdx=0;currentScoreTarget=null;
+  roomCode=null;lsDel('dc_room');
+  showJoinCreate();showScreen('lobbyScreen');
+}
+function showCurrentResult(){
+  const t=totalAvgL(currentScoreTarget);
+  if(t===0){alert('⭐ まず星をタップして採点してね！');return;}
+  const r=getRank(t);
+  document.getElementById('popEmoji').textContent=r.emoji;document.getElementById('popTitle').textContent=r.title;
+  document.getElementById('popScore').textContent=t.toFixed(1);document.getElementById('popSub').textContent=`${currentScoreTarget} の採点`;
+  document.getElementById('popCats').innerHTML=CATS.map(c=>`<div class="pc"><span class="pci">${c.icon}</span><div><div class="pcn">${c.title}</div><div class="pcs" style="color:${c.color}">${catAvgL(currentScoreTarget,c.id)>0?catAvgL(currentScoreTarget,c.id).toFixed(1):'—'}</div></div></div>`).join('');
+  document.getElementById('resultOverlay').classList.add('show');
+}
+function closePopup(e){if(!e||e.target===document.getElementById('resultOverlay')||!e.target)document.getElementById('resultOverlay').classList.remove('show');}
+
+// ════════════════════════════════════════
+// FLOATING BG & INIT
+// ════════════════════════════════════════
+function initFloating(){
+  const icons=['🃏','♠️','♥️','♦️','♣️','🎰','⭐','✨','💫','🎯','💎'];
+  const c=document.getElementById('floats');
+  for(let i=0;i<18;i++){
+    const el=document.createElement('div');el.className='fi';
+    el.textContent=icons[~~(Math.random()*icons.length)];
+    el.style.cssText=`left:${Math.random()*100}vw;animation-duration:${Math.random()*15+12}s;animation-delay:${Math.random()*15}s`;
+    c.appendChild(el);
+  }
+}
+
+initFloating();
+hideLoading();
+const savedName=lsGet('dc_name');
+if(savedName){document.getElementById('entryName').value=savedName;}
+showScreen('entryScreen');
+</script>
+</body>
+</html>
